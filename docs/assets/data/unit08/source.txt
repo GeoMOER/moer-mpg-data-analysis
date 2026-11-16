@@ -1,0 +1,11 @@
+gam-example.csv
+Prepared copy of the course's existing 22-row GAM curve-fitting illustration.
+Columns: y, x. Generated from the former setup in
+staging/examples/rmd/unit08-02_generalized_additive_models.Rmd (16 November 2026).
+Original basis: datasets::anscombe, supplied with R.
+https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/anscombe.html
+y combines y1 and y2; x combines x1 and a perturbed x3. The old setup used
+seed 2 and R's historical Rounding sampler. The file preserves those values
+without requiring students to configure RNGkind. This is a curve-fitting
+illustration, not independent data for a reliable predictive-performance claim.
+No instructor solutions or student data are included.

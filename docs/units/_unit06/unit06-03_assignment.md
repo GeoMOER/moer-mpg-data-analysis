@@ -7,7 +7,7 @@ header:
   caption: 'Image: [**Environmental Informatics Marburg**](https://www.uni-marburg.de/en/fb19/disciplines/physisch/environmentalinformatics)'
 ---
 
-This worksheet revisits the forest vs. agriculture model and examines to what extent the results describing the performance of the model differ between the "internal" model evaluation and a check against held-out observations.
+How accurately does agricultural share predict forest share in districts left out of model fitting? Reuse your Unit 05 model and assess its prediction errors with repeated validation runs.
 
 After completing this worksheet you should have gained some experience in applying cross-validation for estimating the performance of a model.
 
@@ -30,14 +30,15 @@ Carry forward the **same cohort as Assignment 05**: **2014**, explicitly recorde
 
 As in Assignment 05, both land uses are shares of a district's total area; predictions describe an association, not a causal effect. Random splits assess prediction for held-out records within this historical district cohort. Nearby districts can still be related; this design does not establish transfer to an unseen geographic area or a future year.
 
+Even if your Unit 05 diagnostics raised concerns, held-out RMSE can measure prediction error for these observations; it does not resolve those concerns.
+
 ## Prediction error of a linear model
-Please write an R Markdown document,
-which helps you to statistically evaluate the performance of a simple linear model that predicts forest share (`Forest`, response) from agricultural share (`Agriculture`, predictor).
-Choose and explain a repeated validation procedure: repeated random holdout or repeated complete fold partitions, as introduced in the [cross-validation example]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html#leave-many-out-cross-validation). Implement it as a function that returns one RMSE per run. Choose and document the number of repetitions and the training fraction (or number of folds); no fixed repetition count is prescribed here. Set the seed once before random splitting, retain run and region IDs, and record your seed and R version.
+Write an R Markdown document that assesses predictions of forest share (`Forest`, response) from agricultural share (`Agriculture`, predictor).
+Choose and explain a repeated validation procedure: repeated random holdout or repeated complete fold partitions, as introduced in the [cross-validation example]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html#leave-many-out-cross-validation). Repeated random holdout is the simplest starting point; either procedure is valid. Implement a function that returns one RMSE for one complete run, then repeat it. Choose and document the number of repetitions and the training fraction (or number of folds); no fixed repetition count is prescribed here. Set the seed once before random splitting, keep region IDs and the split indices for each run, and record your seed and R version. The order of the saved splits identifies the runs; a separate prediction-record table is not required.
 
-Calculate **one RMSE per run** from that run's held-out predictions. For a fold-based design, pool the predictions from all folds within each complete run before calculating RMSE. Plot the resulting distribution across runs and report its mean and standard deviation. Label any additional pooled prediction metric separately. Overlapping runs are not independent replications; their SD describes split sensitivity rather than a standard error or confidence interval.
+Calculate **one RMSE per run** from that run's held-out predictions. For a fold-based design, pool the predictions from all folds within each complete run before calculating RMSE. Plot the resulting distribution across runs and report its mean and standard deviation, both in **forest percentage points**. The SD describes variation between splits; it is not a standard error or confidence interval for performance on new data.
 
-Please write exactly one sentence as a summary of the reliability of the model.
+Write **exactly one sentence** summarizing the size of the prediction errors, their variation between splits and the limitation to this historical district cohort.
 
 Save your R Markdown (.Rmd) document in your course repository, knit it, update (i.e. commit) your local repository and publish (i.e. push) it to GitHub.
 Make sure that the created HTML file is also part of your course repository on GitHub.

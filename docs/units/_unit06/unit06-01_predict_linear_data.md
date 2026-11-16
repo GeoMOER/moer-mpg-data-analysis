@@ -21,7 +21,7 @@ At the end of this session you should be able to
 
 We now shift our emphasis from interpreting fitted relationships to evaluating predictions for held-out observations. Recall the [distinction between description, inference, and prediction in Unit 05]({{ site.baseurl }}/unit05/unit05-02_basic_idea_of_modelling.html#what-do-we-want-to-learn-from-a-model).
 
-Use observation samples to build a model, which predicts the dependent variable based on one or more independent variables.
+Fit on **training observations**, then predict the response for **validation observations** left out of fitting. Earlier diagnostic concerns do not prevent us from measuring these errors, but cross-validation does not resolve those concerns.
 
 {% include figure image_path="/assets/images/cross_validation.png" alt="Cross validation example using linear regressions" caption="Linear regression models computed with left-out data pairs." %}
 

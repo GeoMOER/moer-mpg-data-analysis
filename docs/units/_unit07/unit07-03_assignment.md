@@ -7,9 +7,9 @@ header:
   caption: 'Image: [**Environmental Informatics Marburg**](https://www.uni-marburg.de/en/fb19/disciplines/physisch/environmentalinformatics){:target="_blank"}'
 ---
 
-This worksheet uses the crop dataset cleaned previously to extend the prediction of winter wheat to multiple variables using a forward feature selection approach.
+Which other crop yields help predict winter wheat yield? Use the crop table from Unit 04 to build and compare forward-selection models.
 
-After completing this worksheet you should have gained some experience in designing a forward feature selection strategy with internal or cross-validation performance measures.
+You will implement the selection loop using either AIC or held-out RMSE as its scoring option.
 
 
 ## Things you need for this worksheet

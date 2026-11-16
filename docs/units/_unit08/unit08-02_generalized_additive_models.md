@@ -11,28 +11,18 @@ A generalized additive model (GAM) represents a response using a sum of predicto
 
 A straight line is still possible: supplying `y ~ x` to `mgcv::gam()` does not add a smooth automatically. We will compare that linear fit with penalized and unpenalized smooths, then distinguish curve fitting, tuning and independent evaluation.
 
-The small plotting dataset combines the first and second [Anscombe datasets](https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/anscombe.html), with a perturbed predictor for the second set. It contains 22 observations, not just the second dataset. We explicitly reproduce its historical sampling rule and restore the previous setting afterward. It is an illustration of fitting, not an independent sample for a reliable performance claim.
+Download <a href="{{ site.baseurl }}/assets/data/unit08/gam-example.csv" download="gam-example.csv">gam-example.csv</a> into `Data/`. This is the existing 22-row illustration combining the first and second Anscombe datasets, with the second predictor slightly perturbed. The prepared file avoids extra setup. We use it to compare fitted curves, not to claim reliable predictive performance.
+
+`mgcv` supplies the GAM fitting method needed here; the remaining analysis and plots use base R.
 
 
 ``` r
-suppressPackageStartupMessages(library(mgcv))
-previous_rng_kind <- RNGkind()
-# Recreate the historical toy data, then restore the previous sampling rule.
-suppressWarnings(RNGkind("Mersenne-Twister", "Inversion", "Rounding"))
-set.seed(2)
-x3 <- anscombe$x3 + sample(seq(-1, 1, 0.1), nrow(anscombe))
-do.call(RNGkind, as.list(previous_rng_kind))
-
-y <- c(anscombe$y1, anscombe$y2)
-x <- c(anscombe$x1, x3)
-plot(x, y)
+library(mgcv)
+df <- read.csv("Data/gam-example.csv")
+plot(df$x, df$y)
 ```
 
 ![Combined first and second Anscombe responses against their predictors, with the second predictor perturbed; observations show curvature and scatter.]({{ site.baseurl }}/assets/images/rmd_images/e08-02/unnamed-chunk-1-1.png)
-
-``` r
-df <- data.frame(y = y, x = x)
-```
 
 Record the software versions when reproducing model summaries:
 
@@ -77,13 +67,12 @@ Two controls determine the curve's flexibility:
 * **`k` (basis dimension)** limits how complex the curve can be; it is not a literal number of knots.
 * **`fx = FALSE`** lets fitting penalize unnecessary wiggles within that limit. **`fx = TRUE`** removes that penalty, so the chosen `k` controls complexity directly.
 
-Start with `k = 10` and a penalty. The supplied fitting option `method = "GCV.Cp"` chooses the penalty strength from the training data; leave it unchanged here. Draw the fitted response on an ordered grid `px`, using `newdata` as in Unit 06:
+Start with `k = 10`. By default, fitting chooses a penalty strength from the training data. Draw the fitted response on an ordered grid `px`, using `newdata` as in Unit 06:
 
 
 ``` r
 px <- seq(min(df$x), max(df$x), length.out = 200)
-smooth_gam <- gam(y ~ s(x, k = 10, fx = FALSE),
-                  data = df, method = "GCV.Cp")
+smooth_gam <- gam(y ~ s(x, k = 10), data = df)
 gampred <- predict(smooth_gam, newdata = data.frame(x = px))
 
 plot(df$x, df$y)
@@ -100,28 +89,9 @@ summary(smooth_gam)$r.sq
 ## [1] 0.7511845
 ```
 
-`summary(fit)$r.sq` for a GAM returns **adjusted training R²**, accounting for fitted complexity. It does not establish better prediction. See the [GAM summary documentation](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/summary.gam.html) for this distinction. The mean/error assumptions still need assessment, including residual patterns, variance, influential observations and independence. Smoothness does not resolve dependence in the input data.
+`summary(fit)$r.sq` returns **adjusted training R²**, accounting for fitted complexity. It can be negative and is not a held-out score; see the [GAM summary documentation](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/summary.gam.html). The residual checks from Unit 05 still matter: a smooth curve does not automatically fix changing spread, unusual residuals or dependence.
 
-Use the familiar residual-versus-fitted and QQ views to check the mean pattern, spread and normal approximation:
-
-
-``` r
-old_par <- par(no.readonly = TRUE)
-par(mfrow = c(1, 2))
-plot(fitted(smooth_gam), residuals(smooth_gam),
-     xlab = "Fitted response", ylab = "Residual")
-abline(h = 0, lty = 2)
-qqnorm(residuals(smooth_gam))
-qqline(residuals(smooth_gam), col = "red")
-```
-
-![Residual-versus-fitted and normal QQ views of the smooth GAM, used to inspect remaining patterns and the normal approximation.]({{ site.baseurl }}/assets/images/rmd_images/e08-02/gam-residual-checks-1.png)
-
-``` r
-par(old_par)
-```
-
-The QQ reference line compares residuals with a normal distribution. These views do not establish independence; use the sampling design too. More detailed GAM checks are described in the optional [basis-dimension guidance](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/choose.k.html).
+**Take home:** `s(x)` allows a curved relationship; a closer training fit alone does not establish better prediction.
 
 ### Optimal smoother selection and reducing the risk of overfitting
 
@@ -168,23 +138,20 @@ legend("topleft", legend = paste("k =", basis_dimensions),
 
 ![Three unpenalized GAM curves, k = 3, 9 and 19, show increasing capacity for local bends; colors and line types distinguish the settings.]({{ site.baseurl }}/assets/images/rmd_images/e08-02/unnamed-chunk-9-1.png)
 
-### LOESS
-
-LOESS is another way to draw a smooth curve, fitting nearby observations around each predictor value. It is optional background for later time-series smoothing; this unit and Assignment 08 use GAMs only. See the [LOESS documentation](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/loess.html) if needed.
+<span id="loess"></span>
 
 ### From curve fitting to tuning
 
-Use held-out prediction errors to compare tuning settings. Keep the observations and validation partitions fixed across candidates, as in Units 06–07. To show the distinction from final evaluation, create a larger independent synthetic sample. Reserve 20 observations as a final test set; split the remaining 80 into 60 for fitting and 20 for tuning:
+Use held-out prediction errors to compare tuning settings. Keep the observations and validation partitions fixed across candidates, as in Units 06–07. To show the distinction from final evaluation, create a larger independent synthetic sample. `runif()` draws predictor values uniformly between −2 and 2; `sin()` supplies a curved mean and `rnorm()` adds normal random error. Reserve 20 observations as a final test set; split the remaining 80 into 60 for fitting and 20 for tuning:
 
 
 ``` r
-RNGkind("Mersenne-Twister", "Inversion", "Rejection")
 set.seed(808)
-tuning_data <- data.frame(id = seq_len(100), x = runif(100, -2, 2))
+tuning_data <- data.frame(x = runif(100, -2, 2))
 tuning_data$y <- sin(2 * tuning_data$x) + rnorm(100, sd = 0.25)
 
-training_id <- sample(seq_len(nrow(tuning_data)), 60)
-remaining_id <- setdiff(seq_len(nrow(tuning_data)), training_id)
+training_id <- sample(nrow(tuning_data), 60)
+remaining_id <- setdiff(1:nrow(tuning_data), training_id)
 validation_id <- sample(remaining_id, 20)
 final_test_id <- setdiff(remaining_id, validation_id)
 train_data <- tuning_data[training_id, ]
@@ -198,48 +165,67 @@ First fit **one setting**, `k = 3`, and predict the 20 validation responses. Cal
 ``` r
 fit_k3 <- gam(y ~ s(x, k = 3, fx = TRUE), data = train_data)
 pred_k3 <- predict(fit_k3, newdata = validation_data)
-c(training_adjusted_R2 = summary(fit_k3)$r.sq,
-  validation_RMSE = sqrt(mean((pred_k3 - validation_data$y)^2)))
+summary(fit_k3)$r.sq
 ```
 
 ```
-## training_adjusted_R2      validation_RMSE
-##           0.09242067           0.77511672
+## [1] 0.09242067
 ```
 
-Now repeat those steps for three candidate settings. Keep the same training and validation rows for each. As in Unit 06, `lapply()` returns small tables and `do.call(rbind, ...)` joins them:
+``` r
+sqrt(mean((validation_data$y - pred_k3)^2))
+```
+
+```
+## [1] 0.7751167
+```
+
+Now repeat the fitting step for three settings on the same training rows. Then predict the same validation rows and calculate one RMSE for each model:
 
 
 ``` r
 candidate_k <- c(3, 5, 9)
-candidate_scores <- lapply(candidate_k, function(k) {
-  fit <- gam(y ~ s(x, k = k, fx = TRUE), data = train_data)
-  pred <- predict(fit, newdata = validation_data)
-  data.frame(k = k,
-             training_adjusted_R2 = summary(fit)$r.sq,
-             validation_RMSE = sqrt(mean((pred - validation_data$y)^2)))
+models <- lapply(candidate_k, function(k) {
+  gam(y ~ s(x, k = k, fx = TRUE), data = train_data)
 })
-candidate_scores <- do.call(rbind, candidate_scores)
-round(candidate_scores, 3)
+predictions <- lapply(models, function(model) {
+  predict(model, newdata = validation_data)
+})
+rmse <- unlist(lapply(predictions, function(predicted) {
+  sqrt(mean((validation_data$y - predicted)^2))
+}))
+adjusted_r2 <- unlist(lapply(models, function(model) {
+  summary(model)$r.sq
+}))
+data.frame(k = candidate_k, Training_adjusted_R2 = adjusted_r2,
+           Validation_RMSE = rmse)
 ```
 
 ```
-##   k training_adjusted_R2 validation_RMSE
-## 1 3                0.092           0.775
-## 2 5                0.860           0.313
-## 3 9                0.853           0.322
+##   k Training_adjusted_R2 Validation_RMSE
+## 1 3           0.09242067       0.7751167
+## 2 5           0.86031070       0.3130160
+## 3 9           0.85346151       0.3220130
 ```
+
+**Take home:** fit → predict → score, keeping the same observations for every setting.
+
+### Exercise: Compare two settings
+
+Allow **15 minutes**. Fit `k = 5` on `train_data`, predict `validation_data` and calculate its RMSE. Compare it with the `k = 3` example, including adjusted training R². Explain which score you would use to choose a setting and why a better training fit need not win. Leave `final_test` unused; no separate submission is required.
+
+### Keep final evaluation independent
 
 Select the smallest validation RMSE, keeping full precision for the comparison. The minimum is a **tuning score**, since it helped choose `k`. Freeze that choice, refit on the 80 development observations, and use the reserved test set once:
 
 
 ``` r
-selected_k <- candidate_scores$k[which.min(candidate_scores$validation_RMSE)]
+selected_k <- candidate_k[which.min(rmse)]
 development <- rbind(train_data, validation_data)
 final_gam <- gam(y ~ s(x, k = selected_k, fx = TRUE),
                  data = development)
 final_prediction <- predict(final_gam, newdata = final_test)
-final_test_RMSE <- sqrt(mean((final_prediction - final_test$y)^2))
+final_test_RMSE <- sqrt(mean((final_test$y - final_prediction)^2))
 c(selected_k = selected_k, final_test_RMSE = round(final_test_RMSE, 3))
 ```
 
@@ -256,7 +242,7 @@ abline(0, 1, col = "red")
 
 ![Observed versus predicted responses for the untouched synthetic final test set after selecting GAM basis dimension on separate validation data.]({{ site.baseurl }}/assets/images/rmd_images/e08-02/final-evaluation-1.png)
 
-Do not use the final test score to choose another `k`, try another split or change the data preparation. That would make the final test part of tuning. This example uses one tuning holdout to make the roles clear; repeated tuning splits can be drawn **within the development data** before a frozen model is tested independently. Units 06–07 provide the repetition and selection patterns.
+**Take home:** choose the setting with validation data, freeze it, then evaluate it with the final test data. Using that final score to revise the choice would make the test part of tuning. Repeated tuning splits belong within the development data.
 
 ### Metrics for repeated tuning runs
 
@@ -268,7 +254,7 @@ For each candidate `k` and each tuning run, retain one held-out RMSE and the fit
 | Mean RMSE ± SD | Mean RMSE plus/minus the SD of those same 100 run-level values. | Descriptive sensitivity to the splits, not a standard error or confidence interval. |
 | Mean training adjusted R squared | Mean of `summary(fit)$r.sq` across the 100 training fits. | A fitted summary, not a held-out prediction score; it can be negative. |
 
-The [run-level example in Unit 06]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html#leave-many-out-cross-validation) shows why one score per run is needed. Do not substitute pooled RMSE across all test rows for the mean run-level RMSE, or use the SD of individual squared errors. Repeated splits reuse observations, so their scores are dependent.
+Repeat the [one-run pattern from Unit 06]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html#leave-many-out-cross-validation) on the same saved splits for every `k`. Summarize its RMSE vector with `mean()` and `sd()`. These runs reuse observations; the SD describes sensitivity to the splits.
 
 For a shared-scale plot, calculate one divisor: the maximum **mean** RMSE across the candidate settings. Divide the mean RMSE and both SD bounds by that same divisor; keep adjusted R squared on its own scale. Label the normalization and retain the original error units when reporting numerical values. The scaled error is unitless, but its height is not equivalent in meaning to R squared. Set axis limits to show every curve, including negative adjusted R squared or a descriptive lower SD bound below zero.
 

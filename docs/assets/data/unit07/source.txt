@@ -1,0 +1,11 @@
+selection-example.csv
+Prepared copy of the course's existing eleven-row modified Anscombe example.
+Columns: y, x1, x2, x3, x4. Generated from the former setup in
+staging/examples/rmd/unit07-02_variable_selection.Rmd (16 November 2026).
+Original basis: datasets::anscombe, supplied with R.
+https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/anscombe.html
+The old setup used fixed seeds 5, 2 and 3 and R's historical Rounding sampler.
+The file preserves those values without requiring students to configure RNGkind.
+x2 was constructed using y: this is a model-selection illustration, not a real
+predictor that would be available for an unknown response.
+No instructor solutions, real district data or student data are included.
