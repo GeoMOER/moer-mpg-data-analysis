@@ -1,0 +1,16 @@
+regression-example.csv
+
+Simulated teaching data for the Unit 7 multiple regression and feature-selection
+examples. The first 80 rows are used for fitting and model comparison. The last
+20 are reserved for final evaluation. Columns x1 and x2 are predictors. Column y
+is the response. The same observations and split were formerly generated in the
+lesson. No real measurements or student data are included.
+
+Reproduction (R 4.3.3, default sampler):
+  set.seed(70)
+  data <- data.frame(x1 = rnorm(100), x2 = rnorm(100))
+  data$y <- 3 + 2 * data$x1 + rnorm(100)
+  rows <- sample(nrow(data), 80)
+  data <- data[c(rows, (1:100)[-rows]), ]
+The CSV stores the reordered rows without row names and with 17 significant
+digits so reading it back reproduces the original numeric values.

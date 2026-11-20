@@ -1,0 +1,58 @@
+---
+title: "Multiple Linear Regression"
+author: "Thomas Nauss"
+output:
+  html_document:
+    keep_md: true
+    section_divs: false
+---
+
+In [Unit 06]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html), you used one predictor. A linear regression with two or more predictors is a **multiple linear regression**.
+
+## Prepare the example data
+
+Download <a href="{{ site.baseurl }}/assets/data/unit07/regression-example.csv" download="regression-example.csv">regression-example.csv</a> into `Data/`. This simulated dataset contains the response `y` and two predictors, `x1` and `x2`. Fit on the first 80 rows and save the last 20 for the final prediction check.
+
+```{r development-data}
+selection_data <- read.csv("Data/regression-example.csv")
+development <- selection_data[1:80, ]
+final_test <- selection_data[81:100, ]
+```
+
+## Fit one and two predictors
+
+Fit both models on the same rows. The `+` adds a separate slope for `x2`.
+
+```{r multiple-model}
+with_x1 <- lm(y ~ x1, data = development)
+with_both <- lm(y ~ x1 + x2, data = development)
+summary(with_both)
+```
+
+<span id="interpret-a-slope"></span>
+
+## Read the model summary
+
+- **Slopes (`Estimate`).** For each one-unit increase in `x1`, fitted `y` rises by **2.07** with `x2` held fixed. For a one-unit increase in `x2`, fitted `y` falls by **0.05** with `x1` held fixed.
+- **P-values (`Pr(>|t|)`).** Under the model assumptions, the p-value of **0.646** gives little evidence that the slope of `x2` differs from zero.
+- **Training fit (`Multiple R-squared`).** The model accounts for about **83%** of the variation in `y` in the 80 fitting rows.
+
+The two panels show the fitted response on the same scale. Both start with the two predictors at zero. Then just one predictor increases by one.
+
+```{r slope-comparison, echo=FALSE, fig.path = getOption("mpg.unit07.fig.path", "figures/unit07/"), fig.width=7, fig.height=3, dpi=160, fig.alt="Fitted response against a one-unit increase in each predictor, with the other held at zero. On the same vertical scale, the x1 line rises from 2.97 to 5.04 and the x2 line falls from 2.97 to 2.92."}
+x1_change <- predict(with_both, newdata = data.frame(x1 = 0:1, x2 = 0))
+x2_change <- predict(with_both, newdata = data.frame(x1 = 0, x2 = 0:1))
+limits <- range(x1_change, x2_change) + c(-0.25, 0.28)
+old_par <- par(mfrow = c(1, 2), mar = c(4.2, 4.1, 2.7, 0.8))
+plot(0:1, x1_change, type = "b", lwd = 2, pch = 19, col = "#285a7c",
+     ylim = limits, xaxt = "n", xlab = "x1", ylab = "Fitted y",
+     main = "Change x1, hold x2 at 0")
+axis(1, at = 0:1)
+plot(0:1, x2_change, type = "b", lwd = 2, pch = 19, col = "#28775a",
+     ylim = limits, xaxt = "n", xlab = "x2", ylab = "Fitted y",
+     main = "Change x2, hold x1 at 0")
+axis(1, at = 0:1)
+par(old_par)
+```
+
+Does adding `x2` help? Keep your R session open and compare the same two fits in the [feature-selection example]({{ site.baseurl }}/unit07/unit07-02_variable_selection.html).
