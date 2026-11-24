@@ -100,11 +100,21 @@ Repeat until you stop or run out of predictors. Keep the scores tried at each st
 
 ## Which feature selection to choose?
 
-Both searches kept `x1` here. With more predictors, they may take different paths and choose different sets. Correlated predictors can make those choices unstable. Assignment 07 uses forward selection.
+Both searches kept `x1` here. With more predictors the two paths can lead to different models, especially when predictors are correlated. Forward selection is a natural starting point when you expect a few predictors to suffice. Backward selection starts by asking which predictor you can drop from the full model.
 
-Adding more predictors can improve training fit while worsening predictions on held-out rows. Following chance patterns in the training data this way is called **overfitting**.
+Either search can follow chance patterns in the development data. A model that follows these patterns can fit the development rows well yet predict new observations poorly. This is called **overfitting**. The figure shows how held-out performance can fall as more predictors are added. Assignment 07 uses forward selection.
 
 {% include figure image_path="/assets/images/variable_selection.jpg" alt="Held-out R squared first rises and then falls as predictors are added to two models." caption="Held-out performance can decline as more predictors are added." %}
+
+## How many models do the two searches fit?
+
+Suppose you have **ten predictors**. Forward selection tries ten one-predictor models at the first step. Backward selection tries ten nine-predictor models, dropping a different predictor each time. After keeping one change, either search has nine choices left. A full search therefore scores at most **1 + 10 + 9 + … + 1 = 56 models**, including its starting model. Either search can stop earlier.
+
+A cheaper backward shortcut is to rank the predictors once, then drop them in that order. With the order already known, the path contains just **11 models**, from ten predictors down to none. The trade-off is that a predictor’s contribution can change after another is removed.
+
+![Starting from one fitted model and ten predictors, comparing all remaining changes gives up to 56 models in either direction. Dropping predictors in a preset order gives at most 11 models along that path.]({{ site.baseurl }}/assets/images/rmd_images/e07-02/selection-work-1.png)
+
+One AIC score takes one fit. A four-fold RMSE takes four fits per model, so a full 56-model search needs **224 fits** with that scoring rule. Backward selection also starts with larger models, which can take longer per fit.
 
 For a geographic application of variable selection, see [Meyer et al. 2016](https://www.mdpi.com/2072-4292/8/9/732){:target="_blank"}.
 

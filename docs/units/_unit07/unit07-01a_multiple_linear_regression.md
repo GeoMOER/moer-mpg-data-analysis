@@ -11,7 +11,7 @@ In [Unit 06]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html), you use
 
 ## Prepare the example data
 
-Download <a href="{{ site.baseurl }}/assets/data/unit07/regression-example.csv" download="regression-example.csv">regression-example.csv</a> into `Data/`. This simulated dataset contains the response `y` and two predictors, `x1` and `x2`. Fit on the first 80 rows and save the last 20 for the final prediction check.
+Download <a href="{{ site.baseurl }}/assets/data/unit07/regression-example.csv" download="regression-example.csv">regression-example.csv</a> into `Data/`. This simulated dataset contains the response `y` and two predictors, `x1` and `x2`. Use the first 80 rows as the **development set** to fit models and choose predictors. Set aside the last 20 as the **test set** before fitting anything. They stand in for new observations. Once you have chosen a model, compare its predictions with the known responses on these rows.
 
 
 ``` r

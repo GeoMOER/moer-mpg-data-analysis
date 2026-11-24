@@ -11,7 +11,9 @@ header:
 
 ## Compare candidates with four-fold validation
 
-Use the held-out **root mean squared error (RMSE)** from [Unit 06]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html#four-fold-cross-validation). Lower RMSE means smaller prediction errors. Make the folds once from the development rows and reuse them for both models.
+Use the held-out **root mean squared error (RMSE)** from [Unit 06]({{ site.baseurl }}/unit06/unit06-02_cross_validation.html#four-fold-cross-validation). Lower RMSE means smaller prediction errors. Split the 80 development rows into four folds of 20. For each formula, fit on 60 rows and predict the other 20. Rotate the held-out fold until every development row has one prediction. Reuse the same folds for both formulas so they are compared on the same rows.
+
+![All 100 rows split into 80 development and 20 final test rows. In four rounds a different development fold validates the model while the other three train it. The test rows stay untouched until the chosen formula is fitted on all 80 development rows and evaluated on the 20 test rows.]({{ site.baseurl }}/assets/images/rmd_images/e07-02/development-test-roles-1.png)
 
 
 ``` r
@@ -58,7 +60,9 @@ Leave `final_test` for the final evaluation. No separate submission is required.
 
 ## Keep final evaluation independent
 
-The RMSE from the development folds helped us choose `x1`, so it is a **selection score**. The model `with_x1` was fitted on all 80 development rows. Use the 20 reserved rows once to assess its predictions.
+The development folds helped us choose `y ~ x1`. A formula can win partly because it happened to predict those folds well. The 20 test rows give us a fresh check because they played no part in that choice.
+
+Use `with_x1`, already fitted on all 80 development rows. For each test row, the model uses `x1` to predict `y`. Only then compare that prediction with the observed `y`.
 
 
 ``` r
@@ -78,6 +82,8 @@ abline(0, 1, col = "red")
 
 ![Observed versus predicted responses for the untouched synthetic final test set, with a diagonal reference line for perfect prediction.]({{ site.baseurl }}/assets/images/rmd_images/e07-02/final-evaluation-1.png)
 
-If you use that last score to revise the formula, the test rows become part of model development. Assignment 07 asks you to report your selection scores. The reserved test rows here demonstrate how a separate final evaluation works.
+Each point is one test row. A point above the diagonal means the model predicted too high. For example, it predicted **3.55** for the first test row, where the observed response was **3.50**. Across all 20 test rows, the RMSE is **0.81 response units**.
+
+If you use that score to change the formula, you would need fresh test rows to evaluate the revised model. Assignment 07 ends at model selection, so report the development scores there. The assignment requires no separate test set.
 
 In [Assignment 07]({{ site.baseurl }}/unit07/unit07-03_assignment.html), reuse the [crop table from Unit 04]({{ site.baseurl }}/unit04/unit04-07_assignment.html#output-schema). Prepare one complete dataset across all ten crop columns and use it for every candidate. The random-fold scores describe held-out districts within the 2014 cohort. Prediction in a new region or later year would need a validation design that represents that use.
