@@ -19,11 +19,11 @@ At the end of this session you should be able to
 
 ## Basic idea of model tuning
 
-{% include figure image_path="/assets/images/gam.png" alt="Schematic comparison of spline fits with increasing flexibility." %}
+The three curves use the same observations. The setting `k` limits how much each curve can bend. Which curve follows the individual points most closely?
 
-The graphic illustrates how a smooth curve can become more flexible. In the worked example, `k` limits how complex the curve can be; an optional penalty discourages unnecessary wiggles. We introduce both controls beside the first smooth fit.
+{% include figure image_path="/assets/images/rmd_images/e08-02/unnamed-chunk-9-1.png" alt="Three curves fitted to the same points. The solid curve (k = 3) bends gently, the dashed curve (k = 9) bends more, and the dotted curve (k = 19) follows local rises and dips." %}
 
-Closer agreement with training observations does not establish better prediction. Use held-out scores to tune settings and keep final evaluation separate from that choice. The [worked example]({{ site.baseurl }}/unit08/unit08-02_generalized_additive_models.html) distinguishes these roles and defines the repeated-run metrics needed for the assignment.
+Which setting would predict new observations best? In the [worked example]({{ site.baseurl }}/unit08/unit08-02_generalized_additive_models.html), you will compare prediction errors on held-out observations to choose a setting, then evaluate your choice on separate test data.
 
 For a reminder of how training R squared, held-out RMSE, and AIC differ, see [which measure answers which question in Unit 07]({{ site.baseurl }}/unit07/unit07-02_variable_selection.html#which-measure-answers-which-question).
 
