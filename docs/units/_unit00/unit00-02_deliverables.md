@@ -28,8 +28,8 @@ But be prepared to present your solutions in the weekly sessions to demonstrate 
 | 02         | [Loop and Conquer](/moer-mpg-data-analysis/unit02/unit02-06_assignment.html)                     | unmarked           |
 | 03         | [Read and Plot](/moer-mpg-data-analysis/unit03/unit03-07_assignment.html)                        | marked             |
 | 04         | [Cleaning Crops](/moer-mpg-data-analysis/unit04/unit04-07_assignment.html)                       | unmarked           |
-| 05         | [Recreation vs. Settlement](/moer-mpg-data-analysis/unit05/unit05-04_assignment.html)            | marked             |
-| 06         | [Recreation vs. Settlement Revisited](/moer-mpg-data-analysis/unit06/unit06-03_assignment.html)  | unmarked           |
+| 05         | [Forest vs. Agriculture](/moer-mpg-data-analysis/unit05/unit05-04_assignment.html)              | marked             |
+| 06         | [Forest vs. Agriculture Revisited](/moer-mpg-data-analysis/unit06/unit06-03_assignment.html)    | unmarked           |
 | 07         | [Wheat vs. Everything Else](/moer-mpg-data-analysis/unit07/unit07-03_assignment.html)            | marked             |
 | 08         | [Model Tuning](/moer-mpg-data-analysis/unit08/unit08-03_assignment.html)                         | unmarked           |
 | 09         | [Precipitation Forecast](/moer-mpg-data-analysis/unit09/unit09-04_assignment.html)               | unmarked           |

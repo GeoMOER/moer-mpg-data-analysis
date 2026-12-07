@@ -7,10 +7,7 @@ header:
   caption: 'Image: [**Environmental Informatics Marburg**](https://www.uni-marburg.de/en/fb19/disciplines/physisch/environmentalinformatics)'
 ---
 
-
-Before this example, work through [dates and times]({{ site.baseurl }}/unit09/unit09-01a_datetime.html). A **time series** records a variable in time order. Nearby observations can be related; this is called **autocorrelation**. It matters when describing uncertainty and predicting future observations.
-
-We use hourly air temperature at DWD station 03164, Cölbe. Our first question is whether the observations form the hourly sequence that the analysis assumes.
+We use hourly air temperature at DWD station 03164, Cölbe. Follow the [dates and times example]({{ site.baseurl }}/unit09/unit09-01a_datetime.html) to read the station timestamps. By the end of this page, you will have a checked monthly temperature series for forecasting.
 
 <span id="a-first-look-at-the-time-series"></span>
 <span id="auto-correlation"></span>
@@ -18,6 +15,8 @@ We use hourly air temperature at DWD station 03164, Cölbe. Our first question i
 ## Download the data
 
 Save <a href="{{ site.baseurl }}/assets/data/time-series/stundenwerte_TU_03164_20060701_20251231_hist.zip" download>Cölbe hourly temperature (ZIP)</a> in `Data/`. The unchanged DWD archive includes station metadata; [source notes]({{ site.baseurl }}/assets/data/time-series/source.txt) describe the course copies. We use observations through 2022, so the example has a fixed end date.
+
+The ZIP contains the hourly measurements and several metadata files. The code looks for the one measurement file for station 03164, reads it, and parses the `MESS_DATUM` column as UTC. Run it from your project folder.
 
 
 ``` r
@@ -33,7 +32,7 @@ dwd$DATUM <- as.POSIXct(as.character(dwd$MESS_DATUM),
 
 ## Keep the hourly calendar
 
-DWD uses `-999` for missing measurements. A missing value is not a cold temperature or zero humidity. Some timestamps are absent entirely. Create the expected hourly calendar and join observations to it, using the `merge()` operation from Unit 04. `all.x = TRUE` retains every expected hour; an absent observation becomes `NA`.
+DWD uses `-999` to mark missing measurements, and some hours have no row at all. First check that each recorded timestamp is valid and unique. Then use `seq()` to list every expected hour and `merge()` from Unit 04 to match observations by time. With `all.x = TRUE`, the result keeps every hour in the calendar. Replace the DWD missing codes with `NA` as well.
 
 
 ``` r
@@ -52,6 +51,8 @@ colSums(is.na(dwd[c("TT_TU", "RF_TU")]))
 ##   853   927
 ```
 
+`TT_TU` is air temperature and `RF_TU` is relative humidity. We find 853 missing temperature values and 927 missing humidity values. From here on, only the temperature column is needed.
+
 
 ``` r
 plot(dwd$DATUM, dwd$TT_TU, type = "l",
@@ -59,15 +60,17 @@ plot(dwd$DATUM, dwd$TT_TU, type = "l",
 ```
 
 <div class="figure">
-<img src="{{ site.baseurl }}/assets/images//rmd_images/e09-02/unnamed-chunk-3-1.png" alt="Hourly Cölbe temperatures through 2022, retaining gaps at missing observations."  />
-<p class="caption">plot of chunk unnamed-chunk-3</p>
+<img src="{{ site.baseurl }}/assets/images/rmd_images/e09-02/unnamed-chunk-3-1.png" alt="Hourly temperatures show a repeating annual cycle and gaps where observations are missing."  />
+<p class="caption">Hourly air temperature at Cölbe from July 2006 to December 2022.</p>
 </div>
 
-**Take home:** keep the position of a missing hour. Removing its row would make observations on either side appear one hour apart.
+The temperature line breaks at missing observations.
+
+**Take home:** Keep a row for every hour. If 10:00 is missing, 09:00 and 11:00 are still two hours apart.
 
 ## Autocorrelation at hourly lags
 
-A **lag** is a time separation. Here lag 1 means one hour and lag 24 means one day. `acf()` compares values separated by these lags. `na.action = na.pass` leaves the missing positions in place and estimates each comparison from available pairs.
+On the [introductory page]({{ site.baseurl }}/unit09/unit09-01_predict_time_series.html#time-series-data), a lag of 24 compared temperatures one day apart. Here `acf()` estimates autocorrelation for lags up to 100 hours. `na.action = na.pass` preserves the missing positions and uses available pairs at each lag.
 
 
 ``` r
@@ -76,11 +79,13 @@ acf(dwd$TT_TU, lag.max = 100, na.action = na.pass,
 ```
 
 <div class="figure">
-<img src="{{ site.baseurl }}/assets/images//rmd_images/e09-02/unnamed-chunk-4-1.png" alt="Temperature autocorrelation across hourly lags on the regular calendar, with missing positions retained."  />
-<p class="caption">plot of chunk unnamed-chunk-4</p>
+<img src="{{ site.baseurl }}/assets/images/rmd_images/e09-02/unnamed-chunk-4-1.png" alt="Autocorrelation remains positive across the hours shown, with repeating rises roughly one day apart."  />
+<p class="caption">Hourly temperature autocorrelation at Cölbe from July 2006 to December 2022.</p>
 </div>
 
-The dashed lines are approximate reference limits for an uncorrelated series. They are not proof of normality, independence or a suitable forecasting model. Having many observations does not remove dependence or missing-data problems.
+Look for repeating rises about 24 hours apart. They reflect temperatures tending to be similar at the same time of day. The dashed lines give approximate reference limits for an uncorrelated series. Here we use the plot to describe a pattern.
+
+**Take home:** The hourly plot helps you see the daily cycle. To examine the annual cycle, first build a monthly series and check its coverage.
 
 ## Check monthly coverage before averaging
 
@@ -120,7 +125,7 @@ The saved file keeps all 198 months from July 2006 to December 2022, including `
 
 ## Use a continuous complete period
 
-The following forecasting and decomposition examples use **January 2010–December 2018**: nine complete years with every hourly temperature available. Select by the recorded date, then check the sequence. Do not remove isolated missing months and relabel the remaining rows as consecutive months.
+The forecasting and decomposition examples use **January 2010–December 2018**, a block of 108 consecutive complete months. Select it by its recorded dates and check that all expected months are present. For forecasting, we will fit on **2010–2016** and compare predictions with **2017–2018**.
 
 
 ``` r
@@ -133,13 +138,16 @@ stopifnot(identical(as.character(tam_example$Date), expected_months),
 
 
 ``` r
-acf(tam_example$Ta, xlab = "Lag (months)",
-    main = "Monthly temperature autocorrelation, 2010–2018")
+tam_training <- tam_example[tam_example$Date <= "201612", ]
+acf(tam_training$Ta, lag.max = 24, xlab = "Lag (months)",
+    main = "Monthly temperature autocorrelation, 2010–2016")
 ```
 
 <div class="figure">
-<img src="{{ site.baseurl }}/assets/images//rmd_images/e09-02/unnamed-chunk-8-1.png" alt="Autocorrelation of complete monthly temperatures, with a strong annual cycle at twelve-month lags."  />
-<p class="caption">plot of chunk unnamed-chunk-8</p>
+<img src="{{ site.baseurl }}/assets/images/rmd_images/e09-02/unnamed-chunk-8-1.png" alt="Monthly training-data autocorrelation is negative at six months and positive at twelve months."  />
+<p class="caption">Monthly temperature autocorrelation at Cölbe in 2010–2016.</p>
 </div>
 
-Positive correlations around 12 months and negative correlations around six months reflect the annual temperature cycle. **Take home:** first establish the calendar and observational coverage; only then interpret the pattern.
+Temperatures tend to be similar in the same month of successive years and different six months apart. That pattern is already visible in the training years, the observations we would have had before making a forecast.
+
+**Take home:** Use the training years to look for patterns that can inform your model. Keep the later years for [comparing forecasts]({{ site.baseurl }}/unit09/unit09-03_arima.html).

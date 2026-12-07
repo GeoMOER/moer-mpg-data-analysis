@@ -70,7 +70,9 @@ station_time
 difftime(station_time[2], station_time[1], units = "hours")
 ```
 
-The two observations are one hour apart. Parse the time values before calculating differences; subtracting the original timestamp numbers would fail at day, month or year boundaries. Use the source's documented time zone when importing other station files.
+The two observations are one hour apart. The same calculation works across midnight. Use the time zone documented with each station file.
+
+**Take home:** Read the timestamp in its source format and time zone before measuring how far apart observations are.
 
 ## Extract months and years
 
@@ -79,7 +81,7 @@ format(station_time, format = "%Y", tz = "UTC")
 format(station_time, format = "%m", tz = "UTC")
 ```
 
-These return year and month labels as character data. They can define calendar groups for summaries; convert them explicitly if you need numeric components. Unit 10 reuses this idea for seasonal analysis. When a source reports only a month, a date placed at its start is a plotting convention, not an observation made on that day.
+These return year and month as text. Use both parts together to group the hours of July 2006 separately from the hours of July 2007. Unit 10 reuses this idea for seasonal analysis.
 
 Continue with the [DWD time-series example]({{ site.baseurl }}/unit09/unit09-02_time_series.html), where the same parsing step is applied to the full timestamp column.
 
